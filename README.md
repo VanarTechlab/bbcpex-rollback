@@ -3,7 +3,7 @@
 
 Rollback netcode para **BlazBlue: Chronophantasma Extend** (Steam), con [GGPO](https://github.com/pond3r/ggpo).
 
-> **Versión de prueba (v4.0).** Funciona en peleas reales entre dos PC, pero falta probar personajes y conexiones con ping alto.
+> **Versión beta (v0.9).** Funciona en peleas reales entre dos PC, pero falta probar personajes y conexiones con ping alto.
 
 ## Qué hace
 
@@ -12,8 +12,11 @@ Rollback netcode para **BlazBlue: Chronophantasma Extend** (Steam), con [GGPO](h
 - Muestra el ping y los frames de rollback debajo del tiempo restante.
 - Compara la pelea de los dos PC mientras juegan y avisa si dejan de coincidir.
 - Si el rival no tiene el mod, se juega con la red normal del juego.
+- Espectadores (experimental): ven la pelea con alrededor de un segundo de retraso. También necesitan el mod.
 
 ## Instalar
+
+Descarga el zip de la última versión en [Releases](https://github.com/VanarTechlab/bbcpex-rollback/releases) y descomprímelo.
 
 1. Cierra el juego.
 2. En Steam: clic derecho en el juego > **Administrar** > **Ver archivos locales**.
@@ -24,7 +27,7 @@ Para quitarlo, borra `dinput8.dll` y `cpex-rollback.log`.
 
 ## Jugar
 
-1. Entrar en una sala privada, solo dos y sin espectadores.
+1. Entrar en una sala privada.
 2. Empezar la pelea. El rollback se activa unos segundos después.
 3. Debajo del tiempo restante verás el ping en milisegundos y los frames de rollback, el mayor del último segundo.
 
@@ -32,7 +35,7 @@ En modo ventana, el título también dice `ROLLBACK ACTIVO` y si la pelea está 
 
 ## Estado
 
-**Probado entre dos PC:** 10 peleas completas con las versiones 3.0 a 3.4, con unos 30 ms de ping y un máximo de 3 frames de rollback. La 4.0 ordena el código de la 3.5.2 y conserva su rollback. Las versiones 3.5 y posteriores solo se han probado en el simulador.
+**Probado entre dos PC:** 10 peleas completas con versiones de desarrollo anteriores, con unos 30 ms de ping y un máximo de 3 frames de rollback. La 0.9 conserva ese rollback, pero por ahora solo se ha probado en el simulador.
 
 | Personajes | Estado |
 |---|---|
@@ -42,10 +45,10 @@ En modo ventana, el título también dice `ROLLBACK ACTIVO` y si la pelea está 
 
 **Limitaciones:**
 
-- No admite espectadores.
+- Los espectadores son experimentales y solo se han probado en el simulador. Tienen que estar en la sala antes de que empiece la pelea.
 - No está probado con ping alto en partidas reales.
 - Solo funciona con la versión de Steam para la que se hizo. Con otro ejecutable no instala nada.
-- El aviso `DESINCRONIZADO` ha dado falsas alarmas. La 3.5 cambió la comprobación para evitarlas.
+- El aviso `DESINCRONIZADO` ha dado falsas alarmas. La comprobación se cambió después para evitarlas.
 
 ## Si algo falla
 
@@ -77,6 +80,7 @@ El resultado es `dinput8.dll`, en la misma carpeta.
 | `red.h` | Mensajes con el mod del rival por Steam |
 | `rollback.h` | La sesión de GGPO |
 | `pantalla.h` | Texto debajo del reloj |
+| `espectador.h` | Enviar la pelea a quien mira y reproducirla en su PC |
 
 `ggpo/` es GGPO con cambios pequeños, entre ellos poder enviar por Steam en vez de por UDP.
 

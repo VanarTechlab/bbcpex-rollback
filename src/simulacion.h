@@ -42,7 +42,12 @@ static void __fastcall HookWord(u32 p) {
     ((Word_t)kWordFn)(p);
 }
 static int g_lastPause;
+enum { R_OFF, R_SYNC, R_PLAY, R_END, R_WATCH };
+static int g_rm;
+static bool g_live;                     // el frame en curso es de verdad
+static bool g_watchStop, g_watchPause;  // espectador: esperar al jugador, y pausa que toca en este frame
 static int __cdecl HookPause() {
+    if (g_rm == R_WATCH && g_live) return g_lastPause = g_watchPause;
     if (g_hold) return 1;
     if (g_replay >= 0 && g_pausedSet[g_replay]) return g_paused[g_replay];
     int p = ((Pause_t)kPauseFn)();
@@ -75,13 +80,11 @@ static int __fastcall HookEnd(u32 o) {
 
 // ---- Partida real entre dos PCs. Mientras dura: el juego nunca espera, lee los controles que decide GGPO y su contador
 // de frames avanza solo en los frames de verdad. (Mismo planteamiento que bbcse-rollback de ENVYFGC, GPL-3.)
-enum { R_OFF, R_SYNC, R_PLAY, R_END };
-static int g_rm;
-static bool g_live;  // g_live: el frame en curso es de verdad
 static volatile LONG g_roundRe;
 static void __fastcall HookWait(u32 ses, u32 d, int arg) {
     if (g_rm == R_OFF) {
         ((void(__fastcall*)(u32, u32, int))kWaitFn)(ses, d, arg);
+        if (g_watchStop) *(int*)(ses + 0x18) = 1;  // el juego lo vuelve a poner a 0 en cada llamada
         return;
     }
     *(int*)(ses + 0x14) = 0;
@@ -106,7 +109,7 @@ static int __fastcall HookSend(u32 ses, u32 d, u32 side, u32 word) {
 }
 static u32 __fastcall HookFetch(u32 ses, u32 d, u32 side) {
     if (g_rm == R_OFF) return ((u32(__fastcall*)(u32, u32, u32))kFetchFn)(ses, d, side);
-    if (g_rm == R_PLAY && side < 2) {
+    if ((g_rm == R_PLAY || g_rm == R_WATCH) && side < 2) {
         if (g_replay >= 0) return g_word[g_replay][side];
         if (g_live) return g_netw[side];
     }

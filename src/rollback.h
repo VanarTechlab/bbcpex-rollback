@@ -300,7 +300,7 @@ static void RealTick(void* self, void* edx) {
     if (g_rbN != rb) CtlLoad(live);
     if (g_ggAbort) {
         RealReport("SE PERDIO LA CONEXION");
-        Title("CPEX rollback v4.0 | se perdio la conexion con el rival");
+        Title("CPEX rollback v0.9 | se perdio la conexion con el rival");
         RealClose();
         g_net.told = true;
         g_tries = 99;
@@ -387,7 +387,7 @@ static void RealTick(void* self, void* edx) {
                 PadEnd();
                 RealReport(sure ? "fin de la pelea" : "fin de la pelea sin confirmar");
                 g_net.told = true;
-                Title("CPEX rollback v4.0 | pelea terminada | %s", n.hard   ? "DESINCRONIZADO"
+                Title("CPEX rollback v0.9 | pelea terminada | %s", n.hard   ? "DESINCRONIZADO"
                                                                    : n.diff ? "sincronizado (con dudas)"
                                                                             : "sincronizado");
                 g_gg = false;
@@ -420,7 +420,7 @@ static void RealTick(void* self, void* edx) {
     g_ggMax = std::max(g_ggMax, ms);
     g_slow += ms > 16.6;
     if (g_ggTicks % 30 == 0)
-        Title("CPEX rollback v4.0 | ROLLBACK ACTIVO | ping %.0f ms | rollbacks %d (max %d) | %s",
+        Title("CPEX rollback v0.9 | ROLLBACK ACTIVO | ping %.0f ms | rollbacks %d (max %d) | %s",
               n.pings ? n.rttSum / n.pings : 0, g_rbN, g_rbMax,
               n.hard   ? "DESINCRONIZADO"
               : n.diff ? "sincronizado (con dudas)"

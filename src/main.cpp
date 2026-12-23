@@ -32,6 +32,7 @@ extern GgpoTransport g_ggpo_next_transport;  // anadido a GGPO: permite enviar p
 #include "red.h"
 #include "pantalla.h"
 #include "rollback.h"
+#include "espectador.h"
 
 // Si algo falla en el juego o en el mod, anotar donde. No cambia lo que pasa despues.
 static void CrashNote(EXCEPTION_POINTERS* e) {
@@ -65,7 +66,12 @@ static void __fastcall HookUpdate(void* self, void* edx, int arg) {
     }
     if (Online()) {
         g_cur = 0;
-        if (RealUpdate(self, edx, arg)) return;
+        if (WatchUpdate(self, edx, arg)) return;
+        int rm = g_rm;
+        DWORD key = NetKey();
+        bool done = RealUpdate(self, edx, arg);
+        if (NetSide() < 3) FeedUpdate(rm, key);
+        if (done) return;
         g_update(self, edx, arg);
         NetTick(arg);
         return;
@@ -119,7 +125,7 @@ static void Start() {
     char* s = strrchr(p, '\\');
     strcpy(s ? s + 1 : p, "cpex-rollback.log");
     g_log = fopen(p, "w");
-    Log("CPEX Rollback v4.0 (protocolo %d)", kNetProto);
+    Log("CPEX Rollback v0.9 (protocolo %d)", kNetProto);
     u8* base = (u8*)GetModuleHandleA(nullptr);
     auto* nt = (IMAGE_NT_HEADERS32*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
     Log("base %p  fecha del exe %lu (esperada %lu)", base, nt->FileHeader.TimeDateStamp, kStamp);

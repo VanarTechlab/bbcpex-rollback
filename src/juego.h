@@ -31,6 +31,21 @@ static int NetRecv(void* b, int cap, u64& id) {
     return ((bool(__fastcall*)(u32, u32, void*, u32, u32*, u64*, int))(*(u32**)s)[2])(s, 0, b, cap, &got, &id, kChan) ? (int)got
                                                                                                                       : 0;
 }
+static int Members(u64* id, int cap) {  // los demas jugadores de la sala
+    u32 d = ((u32(__cdecl*)())0x47CC70)() + 0x1EBF0, me = Rd(d + 0x4C8);
+    u64 self = me && me != 0xFFFFFFFF && Ok(me + 0x70, 8) ? *(u64*)(me + 0x70) : 0;
+    int n = 0;
+    for (u32 e = d + 0x48, k = 0; k < 8 && n < cap; ++k, e += 0x90)
+        if (*(WORD*)(e + 2) == 2 && *(u32*)(e + 0x28) & 0x1000) {
+            u64 x = *(u64*)(e + 0x70);
+            if (x >> 32 && x != self) id[n++] = x;
+        }
+    return n;
+}
+static void NetAccept(u64 id) {
+    u32 s = Steam();
+    if (s) ((bool(__fastcall*)(u32, u32, u32, u32))(*(u32**)s)[3])(s, 0, (u32)id, (u32)(id >> 32));
+}
 static u32 NetKey() {
     u32 d = ((u32(__cdecl*)())0x47CC70)();
     return (u32) * (u8*)(d + 0x1EBA8) << 16 | *(WORD*)(d + 0x1EBB0);

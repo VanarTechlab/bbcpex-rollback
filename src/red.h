@@ -114,6 +114,8 @@ static void BaseMsg(const char* b, int len, u64 id) {
     }
 }
 
+static void WatchMsg(const char* b, int len, u64 from);
+
 // Leer y atender los mensajes del mod del rival.
 static void NetPoll(u64 id) {
     NetState& n = g_net;
@@ -123,8 +125,13 @@ static void NetPoll(u64 id) {
         u64 from = 0;
         int len = NetRecv(b, sizeof b, from);
         if (len <= 0) break;
-        if (from != id || len < (int)sizeof(NHead)) continue;
+        if (len < (int)sizeof(NHead)) continue;
         const NHead& h = *(const NHead*)b;
+        if (h.magic == kMagic && (h.t == 'W' || h.t == 'V')) {  // espectadores
+            WatchMsg(b, len, from);
+            continue;
+        }
+        if (from != id) continue;
         if (h.magic != kMagic) continue;
         ++n.recv;
         if (h.t == 'H' && len >= (int)sizeof(NHello)) {
@@ -265,9 +272,9 @@ static void NetTick(int arg) {  // despues de cada frame en linea
     if (Phase() == 7 && !n.told && n.frames > 60) NetSummary("fin de la pelea", false);
     if (n.frames % 60 == 0) {
         if (n.has)
-            Title("CPEX rollback v4.0 | rival con mod | ping %.0f ms | netcode normal", n.pings ? n.rttSum / n.pings : 0);
+            Title("CPEX rollback v0.9 | rival con mod | ping %.0f ms | netcode normal", n.pings ? n.rttSum / n.pings : 0);
         else
-            Title("CPEX rollback v4.0 | %s", n.bad           ? "el rival tiene otra version del mod"
+            Title("CPEX rollback v0.9 | %s", n.bad           ? "el rival tiene otra version del mod"
                                              : n.hellos < 40 ? "buscando el mod del rival"
                                                              : "el rival no tiene el mod: netcode normal");
     }
