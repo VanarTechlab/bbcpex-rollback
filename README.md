@@ -10,7 +10,7 @@ Rollback netcode para **BlazBlue: Chronophantasma Extend** (Steam), con [GGPO](h
 - Rollback en las partidas en línea del propio juego, a través de Steam.
 - Se activa solo cuando los dos jugadores tienen el mod.
 - Muestra el ping y los frames de rollback debajo del tiempo restante.
-- Compara la pelea de los dos PC mientras jugáis y avisa si dejan de coincidir.
+- Compara la pelea de los dos PC mientras juegan y avisa si dejan de coincidir.
 - Si el rival no tiene el mod, se juega con la red normal del juego.
 
 ## Instalar
@@ -88,7 +88,7 @@ Gracias a **[ENVYFGC](https://github.com/ENVYFGC)**, autor de [bbcse-rollback](h
 
 - **ENVYFGC**: bbcse-rollback (GPL-3.0), base del planteamiento en línea.
 - **GGPO**: Tony Cannon, GroundStorm Studios.
-- **Vanar*: proyecto y pruebas.
+- **Vanar**: proyecto y pruebas.
 
 ## Licencia
 
