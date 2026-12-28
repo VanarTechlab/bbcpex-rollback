@@ -203,13 +203,14 @@ static void NetCompare() {
         z[0] = 0;
         for (int k = 0; k < H_N; ++k)
             if (m->second.h[k] != i->second.h[k]) {
-                eq = false;
                 ++n.diffBy[k];
+                if (k == H_MGR) continue;  // tiene datos propios de cada PC: se cuenta, pero no decide
+                eq = false;
                 l += snprintf(z + l, sizeof z - l, " %s", kHn[k]);
             }
         bool hd = false;
         for (int k = 0; k < H_N; ++k)
-            if (k != H_P1 && k != H_P2 && m->second.h[k] != i->second.h[k]) hd = true;
+            if (k != H_MGR && k != H_P1 && k != H_P2 && m->second.h[k] != i->second.h[k]) hd = true;
         if (!eq && n.diff >= 4) hd = true;
         n.hard += hd;
         if (eq)
@@ -272,18 +273,18 @@ static void NetTick(int arg) {  // despues de cada frame en linea
     if (Phase() == 7 && !n.told && n.frames > 60) NetSummary("fin de la pelea", false);
     if (n.frames % 60 == 0) {
         if (n.has)
-            Title("CPEX rollback v0.9 | rival con mod | ping %.0f ms | netcode normal", n.pings ? n.rttSum / n.pings : 0);
+            Title("CPEX rollback v0.9.4 | rival con mod | ping %.0f ms | netcode normal", n.pings ? n.rttSum / n.pings : 0);
         else
-            Title("CPEX rollback v0.9 | %s", n.bad           ? "el rival tiene otra version del mod"
-                                             : n.hellos < 40 ? "buscando el mod del rival"
-                                                             : "el rival no tiene el mod: netcode normal");
+            Title("CPEX rollback v0.9.4 | %s", n.bad           ? "el rival tiene otra version del mod"
+                                               : n.hellos < 40 ? "buscando el mod del rival"
+                                                               : "el rival no tiene el mod: netcode normal");
     }
 }
 
 // ---- La partida con rollback
 // Los dos PCs acuerdan el frame exacto en que empieza el rollback (el contador del juego es el mismo en ambos).
 static void StartMsg(const NStart& s, u64 id) {
-    if (g_rm != R_OFF) return;
+    if (g_rm != R_OFF || g_reg.empty()) return;  // si aqui no se puede hacer rollback, no aceptar: el rival esperaria en vano
     DWORD k = NetKey();
     bool ok = (s.key >> 16) == (k >> 16) && s.key > k;
     if (s.h.t == 'B' && NetSide() == 2) {

@@ -1,5 +1,5 @@
 // CPEX Rollback: rollback para BlazBlue Chronophantasma Extend (Steam). GPL-3.0, ver LICENSE.
-// Ping y rollback debajo del reloj. Solo dibuja sobre la imagen ya terminada: no lee ni cambia la pelea.
+// Ping y rollback encima del reloj. Solo dibuja sobre la imagen ya terminada: no lee ni cambia la pelea.
 #pragma once
 
 #include <d3d9.h>
@@ -259,7 +259,7 @@ static void OsdDraw(IDirect3DDevice9* d) {
                                           {D3DSAMP_MIPFILTER, D3DTEXF_NONE},     {D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP},
                                           {D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP}, {D3DSAMP_SRGBTEXTURE, 0}};
             for (auto& t : ss) d->SetSamplerState(0, (D3DSAMPLERSTATETYPE)t[0], t[1]);
-            float x0 = (float)(int)((W - g_osd.w) / 2) - 0.5f, y0 = (float)(int)(top + gh * 0.196f) - 0.5f, x1 = x0 + g_osd.w,
+            float x0 = (float)(int)((W - g_osd.w) / 2) - 0.5f, y0 = (float)(int)(top - gh * 0.004f) - 0.5f, x1 = x0 + g_osd.w,
                   y1 = y0 + g_osd.h, u = (float)g_osd.w / g_osd.tw, v = (float)g_osd.h / g_osd.th;
             const DWORD c = 0xF0FFFFFF;
             struct V {

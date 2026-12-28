@@ -3,7 +3,7 @@
 // espectador repite la pelea con ellos, un poco despues. No cambia nada del rollback: solo lee lo que este ya decidio.
 #pragma once
 
-static const int kWatchBuf = 60;         // frames que se guardan antes de empezar a mostrar (1 segundo)
+static const int kWatchBuf = 120;        // frames que se guardan antes de empezar a mostrar (2 segundos)
 static const int kWatchPack = 200;       // frames por mensaje
 enum { F_WAIT, F_LIVE, F_END, F_FREE };  // aun no empieza, en marcha, terminado, no va a haber rollback
 #pragma pack(push, 1)
@@ -29,6 +29,8 @@ static std::vector<DWORD> g_feed;
 static DWORD g_feedKey, g_feedSess;
 static int g_feedState = F_WAIT, g_feedFight = -1, g_feedWho;
 static u64 g_feedIds[8];
+static NWatch g_feedAsk[8];
+static void FeedSend(const NWatch& a, u64 to);
 
 static void FeedAdd(int upTo) {
     for (int f = g_feed.size(); f < upTo && f < (int)g_histP.size(); ++f)
@@ -49,6 +51,8 @@ static void FeedUpdate(int before, DWORD key) {
     else if (g_rm == R_END) {
         FeedAdd(g_n);
         g_feedState = F_END;
+        for (int k = 0; k < 2 * g_feedWho; ++k)
+            FeedSend(g_feedAsk[k % g_feedWho], g_feedIds[k % g_feedWho]);  // sin esperar a que pregunten
     } else if (g_rm == R_OFF)
         g_feedState = g_n ? F_END : F_WAIT;
 }
@@ -64,6 +68,14 @@ static void FeedSend(const NWatch& a, u64 to) {
         if (i == c || k == 8) return;  // solo a quien esta en la sala
         g_feedIds[g_feedWho++] = to;
         Log("ESPECTADOR: alguien de la sala mira con el mod (Steam terminado en %03lu)", (u32)(to % 1000));
+    }
+    g_feedAsk[k] = a;
+    // Al acabar, el juego de los jugadores sale enseguida de la pelea y ya no contesta: el final se da aqui, mientras los dos
+    // terminan de confirmarlo.
+    if (g_feedState == F_LIVE && g_feedFight == g_fight && g_rm == R_PLAY && g_me && !g_live && Phase() == 7 &&
+        ggpo_confirmed_frame(g_me) >= g_n - 1) {
+        FeedAdd(g_n);
+        g_feedState = F_END;
     }
     static NFeed r;
     memset(&r, 0, sizeof r);
@@ -138,7 +150,12 @@ static void WatchAsk() {
     Watch& w = g_w;
     DWORD now = GetTickCount();
     if (w.from && now - w.tHeard > 2000) {  // no contesta: probar con el otro jugador
-        Log("ESPECTADOR: el jugador dejo de contestar; se pregunta a los demas");
+        Log("ESPECTADOR: el jugador dejo de contestar; se pregunta a los demas (fase %d, frame %d de %d, pelea %s, jugadores en "
+            "la sala %d)",
+            Phase(), w.pos, w.total, w.state == F_END ? "terminada" : "en marcha", [] {
+                u64 m[8];
+                return Members(m, 8);
+            }());
         w.from = 0;
         w.sess = 0;
         w.asks = 0;
@@ -170,7 +187,7 @@ static void WatchCompare() {
     }
     NetCompare();
 }
-static void WatchShow() {  // debajo del reloj, en vez del ping
+static void WatchShow() {  // encima del reloj, en vez del ping
     static DWORD up;
     if (Phase() < 2 || Phase() > 4) {
         g_osdT = 0;
@@ -194,8 +211,29 @@ static void WatchEnd(const char* why) {
         n.hard   ? "NO COINCIDE"
         : n.same ? "COINCIDE"
                  : "sin datos");
-    Title("CPEX rollback v0.9 | ESPECTADOR | pelea terminada");
+    Title("CPEX rollback v0.9.4 | ESPECTADOR | pelea terminada");
     g_live = false;
+}
+
+// Avanzar un frame con los controles de los jugadores.
+static void WatchStep(void* self, void* edx, int arg) {
+    Watch& w = g_w;
+    if (w.pos % 30 == 0) {
+        static Snap s;
+        Save(s);
+        NSum m;
+        m.key = w.pos;
+        NetHashes(s, m.h);
+        g_net.mine[m.key] = m;
+    }
+    DWORD d = w.q[w.pos];
+    g_netw[0] = d & 0x7FFF;
+    g_netw[1] = d >> 16;
+    g_watchPause = d >> 15 & 1;
+    g_live = true;
+    Upd(self, edx, arg);
+    g_live = false;
+    ++w.pos;
 }
 
 // Un frame del espectador: con datos, avanza; sin datos, dibuja sin avanzar.
@@ -224,7 +262,15 @@ static bool WatchTick(void* self, void* edx) {
     if (!w.flow) w.flow = left >= kWatchBuf || (left && w.state == F_END && (int)w.q.size() >= w.total);
     if (!left) w.flow = false;
     if (!w.flow) {
-        if (now - w.tData > 20000) {
+        if (Phase() == 4 && now - w.tData > 2600) {  // en la caida final: acabarla sin ellos, para no hacer esperar a la sala
+            WatchEnd("sin aviso del final; se acaba aqui");
+            w.off = true;
+            g_gg = false;
+            g_rm = R_END;
+            g_rEnd = now;
+            return false;
+        }
+        if (now - w.tData > 6000) {
             WatchEnd("dejaron de llegar datos");
             w.off = true;
             RealClose();
@@ -233,27 +279,20 @@ static bool WatchTick(void* self, void* edx) {
         ++w.holds;
         Held(self, edx);
     } else {
-        if (w.pos % 30 == 0) {
-            static Snap s;
-            Save(s);
-            NSum m;
-            m.key = w.pos;
-            NetHashes(s, m.h);
-            g_net.mine[m.key] = m;
+        // Ya termino para los jugadores: recuperar el retraso, porque el juego espera a todos antes de volver a la sala.
+        int fast = w.state == F_END && (int)w.q.size() >= w.total ? std::min(left - 1, 7) : 0;
+        for (int i = 0; i < fast && Phase() != 7; ++i) {
+            u32 cmd = kClock ? *(u32*)kClock : 0;
+            WatchStep(self, edx, 0);
+            PreDraw();
+            if (kClock) *(u32*)kClock = cmd;
         }
-        DWORD d = w.q[w.pos];
-        g_netw[0] = d & 0x7FFF;
-        g_netw[1] = d >> 16;
-        g_watchPause = d >> 15 & 1;
-        g_live = true;
-        Upd(self, edx, 1);
-        g_live = false;
-        ++w.pos;
+        WatchStep(self, edx, 1);
     }
     WatchCompare();
     WatchShow();
     if ((w.pos + w.holds) % 30 == 0)
-        Title("CPEX rollback v0.9 | ESPECTADOR | %.1f s de retraso | %s", ((int)w.q.size() - w.pos) / 60.0,
+        Title("CPEX rollback v0.9.4 | ESPECTADOR | %.1f s de retraso | %s", ((int)w.q.size() - w.pos) / 60.0,
               g_net.hard   ? "NO COINCIDE con los jugadores"
               : g_net.same ? "coincide con los jugadores"
                            : "comprobando");

@@ -123,9 +123,21 @@ static void Start() {
     char p[MAX_PATH];
     GetModuleFileNameA(g_self, p, MAX_PATH);
     char* s = strrchr(p, '\\');
-    strcpy(s ? s + 1 : p, "cpex-rollback.log");
+    s = s ? s + 1 : p;
+    char a[MAX_PATH], b[MAX_PATH];  // conservar los registros de las tres veces anteriores
+    strcpy(a, p);
+    strcpy(b, p);
+    for (int i = 3; i >= 1; --i) {
+        if (i > 1)
+            sprintf(a + (s - p), "cpex-rollback-anterior%d.log", i - 1);
+        else
+            strcpy(a + (s - p), "cpex-rollback.log");
+        sprintf(b + (s - p), "cpex-rollback-anterior%d.log", i);
+        MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING);
+    }
+    strcpy(s, "cpex-rollback.log");
     g_log = fopen(p, "w");
-    Log("CPEX Rollback v0.9 (protocolo %d)", kNetProto);
+    Log("CPEX Rollback v0.9.4 (protocolo %d)", kNetProto);
     u8* base = (u8*)GetModuleHandleA(nullptr);
     auto* nt = (IMAGE_NT_HEADERS32*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
     Log("base %p  fecha del exe %lu (esperada %lu)", base, nt->FileHeader.TimeDateStamp, kStamp);

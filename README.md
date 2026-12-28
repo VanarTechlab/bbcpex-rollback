@@ -3,16 +3,16 @@
 
 Rollback netcode para **BlazBlue: Chronophantasma Extend** (Steam), con [GGPO](https://github.com/pond3r/ggpo).
 
-> **Versión beta (v0.9).** Funciona en peleas reales entre dos PC, pero falta probar personajes y conexiones con ping alto.
+> **Versión beta (v0.9.4).** Funciona en peleas reales entre dos PC, pero falta probar personajes y conexiones con ping alto.
 
 ## Qué hace
 
 - Rollback en las partidas en línea del propio juego, a través de Steam.
 - Se activa solo cuando los dos jugadores tienen el mod.
-- Muestra el ping y los frames de rollback debajo del tiempo restante.
+- Muestra el ping y los frames de rollback encima del tiempo restante.
 - Compara la pelea de los dos PC mientras juegan y avisa si dejan de coincidir.
 - Si el rival no tiene el mod, se juega con la red normal del juego.
-- Espectadores (experimental): ven la pelea con alrededor de un segundo de retraso. También necesitan el mod.
+- Espectadores (experimental): ven la pelea con unos dos segundos de retraso. También necesitan el mod.
 
 ## Instalar
 
@@ -23,19 +23,19 @@ Descarga el zip de la última versión en [Releases](https://github.com/VanarTec
 3. Copia `dinput8.dll` en esa carpeta, junto a `BBCPEX.exe`. Si ya tenías otra versión, reemplázala.
 4. Tu rival tiene que hacer lo mismo.
 
-Para quitarlo, borra `dinput8.dll` y `cpex-rollback.log`.
+Para quitarlo, borra `dinput8.dll` y los archivos `cpex-rollback*.log`.
 
 ## Jugar
 
 1. Entrar en una sala privada.
 2. Empezar la pelea. El rollback se activa unos segundos después.
-3. Debajo del tiempo restante verás el ping en milisegundos y los frames de rollback, el mayor del último segundo.
+3. Encima del tiempo restante verás el ping en milisegundos y los frames de rollback, el mayor del último segundo.
 
 En modo ventana, el título también dice `ROLLBACK ACTIVO` y si la pelea está sincronizada.
 
 ## Estado
 
-**Probado entre dos PC:** 10 peleas completas con versiones de desarrollo anteriores, con unos 30 ms de ping y un máximo de 3 frames de rollback. La 0.9 conserva ese rollback, pero por ahora solo se ha probado en el simulador.
+**Probado entre dos PC:** 51 peleas completas, con unos 30 ms de ping y un máximo de 7 frames de rollback. En las 26 más recientes, con las versiones 0.9.2 a 0.9.4, no hubo ninguna desincronización.
 
 | Personajes | Estado |
 |---|---|
@@ -45,10 +45,10 @@ En modo ventana, el título también dice `ROLLBACK ACTIVO` y si la pelea está 
 
 **Limitaciones:**
 
-- Los espectadores son experimentales y solo se han probado en el simulador. Tienen que estar en la sala antes de que empiece la pelea.
+- Los espectadores son experimentales. En las pruebas reales vieron la misma pelea que los jugadores. Al comenzar la pelea, la imagen se les detiene unos 2 segundos: es normal. Tienen que estar en la sala antes de que empiece la pelea.
 - No está probado con ping alto en partidas reales.
 - Solo funciona con la versión de Steam para la que se hizo. Con otro ejecutable no instala nada.
-- El aviso `DESINCRONIZADO` ha dado falsas alarmas. La comprobación se cambió después para evitarlas.
+- Los dos jugadores deben usar la misma versión. Con la v0.9, el aviso `DESINCRONIZADO` podía salir por error.
 
 ## Si algo falla
 
@@ -79,7 +79,7 @@ El resultado es `dinput8.dll`, en la misma carpeta.
 | `firma.h` | Resumen de la pelea para compararla entre los dos PC |
 | `red.h` | Mensajes con el mod del rival por Steam |
 | `rollback.h` | La sesión de GGPO |
-| `pantalla.h` | Texto debajo del reloj |
+| `pantalla.h` | Texto encima del reloj |
 | `espectador.h` | Enviar la pelea a quien mira y reproducirla en su PC |
 
 `ggpo/` es GGPO con cambios pequeños, entre ellos poder enviar por Steam en vez de por UDP.

@@ -67,6 +67,10 @@ static void FindRng() {
 }
 
 static int g_fxOk;
+// Los bloques de efectos son siempre los mismos mientras el juego esta abierto. Si una pelea empieza con efectos de la
+// anterior todavia ocupados (visto en el directo del 23-12-2026), no salen en la lista de libres: se usa la lista completa.
+static std::vector<u32> g_fxAll[3];
+static u32 g_fxFrom, g_fxSz[3];
 static void FxPools(std::vector<Region>& out) {
     u32 r = ((u32(__cdecl*)())kFxGet)();
     if (!Ok(r, 0x54)) {
@@ -82,11 +86,23 @@ static void FxPools(std::vector<Region>& out) {
             v.push_back(n);
             n = *(u32*)(n + 4);
         }
+        std::sort(v.begin(), v.end());
+        const std::vector<u32>& all = g_fxAll[i];
+        if (g_fxFrom == r && !all.empty() && v.size() < all.size() && std::includes(all.begin(), all.end(), v.begin(), v.end())) {
+            bool ok = true;
+            for (size_t k = 0; k < all.size() && ok; ++k) ok = Ok(all[k], g_fxSz[i]);
+            Log("EFECTOS %s: %u libres de %u, quedan ocupados de antes; se usa la lista completa %s", nm[i], (unsigned)v.size(),
+                (unsigned)all.size(), ok ? "ok" : "NO VALIDO");
+            if (ok) {
+                out.push_back({nm[i], all[0], (u32)all.size() * g_fxSz[i], g_fxSz[i], all});
+                ++g_fxOk;
+            }
+            continue;
+        }
         if (v.size() < 8) {
             Log("EFECTOS %s: solo %u libres", nm[i], (unsigned)v.size());
             continue;
         }
-        std::sort(v.begin(), v.end());
         u32 st = 0xFFFFFFFF;
         for (size_t k = 1; k < v.size(); ++k) st = std::min(st, v[k] - v[k - 1]);
         // Cada nodo es una reserva propia del heap: paso minimo = datos + 8 bytes de cabecera de Windows.
@@ -98,6 +114,11 @@ static void FxPools(std::vector<Region>& out) {
             ok ? "ok" : "NO VALIDO");
         if (ok) {
             out.push_back({nm[i], v[0], (u32)v.size() * sz, sz, v});
+            if (g_fxFrom != r)
+                for (auto& x : g_fxAll) x.clear();
+            g_fxFrom = r;
+            g_fxAll[i] = v;
+            g_fxSz[i] = sz;
             ++g_fxOk;
         }
     }
